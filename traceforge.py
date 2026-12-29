@@ -45,6 +45,21 @@ def width_mm(current_a: float, rise_c: float, copper_um: float, layer: str) -> f
     return area_mil2 / thickness_mil * MIL_TO_M * 1e3
 
 
+def current_for_width(width_mm: float, rise_c: float, copper_um: float, layer: str) -> float:
+    """Invert the legacy area equation for a specified trace geometry."""
+    validate_inputs(1, rise_c, copper_um, 1)
+    if not math.isfinite(width_mm) or width_mm <= 0:
+        raise ValueError("width must be finite and positive")
+    if layer not in ("external", "internal"):
+        raise ValueError("unknown layer")
+    area = (width_mm / 0.0254) * (copper_um / 25.4)
+    k = 0.048 if layer == "external" else 0.024
+    result = k * rise_c ** 0.44 * area ** 0.725
+    if not math.isfinite(result) or result <= 0:
+        raise ValueError("geometry outside calculation range")
+    return result
+
+
 def estimate(current_a: float, rise_c: float, copper_um: float, length_mm: float,
              layer: str) -> TraceResult:
     validate_inputs(current_a, rise_c, copper_um, length_mm)
